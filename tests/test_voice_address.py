@@ -97,6 +97,23 @@ class Routing(unittest.TestCase):
         self.answer('bot');self.msg('发条语音');self.check_record()
         self.answer('other');self.msg('帮我看看',at=self.b);self.msg('你觉得呢')
         self.assertEqual(len(self.sent),1)
+    def test_silent_model_turn_can_still_observe_a_public_topic(self):
+        self.model.return_value={'text':json.dumps({
+            'reply':'','addressed_to':'other',
+            'memory':{'topic':'天文观测','topic_evidence':'观测木星'},
+        }),'input_tokens':1,'output_tokens':1}
+        self.msg('你怎么看，适合观测木星吗')
+        self.assertEqual(self.store.read()['topic_counts'][self.group]['topics'],{'天文观测':1})
+        self.assertFalse(self.store.read()['groups'][self.group])
+        self.msg('你觉得呢，那晚也能观测木星吗',who=self.b)
+        self.assertEqual(self.store.read()['groups'][self.group],{'天文观测':2})
+        self.assertEqual(json.loads(self.model.call_args.args[1]['user'])['已归类的话题名称'],['天文观测'])
+        self.msg('你怎么看，我今天下班好晚',who=self.b)
+        self.assertEqual(self.store.read()['topic_counts'][self.group]['total'],2)
+        self.msg('同桌甲，你怎么看，适合观测木星吗',at=self.a,who=self.b)
+        self.assertEqual(self.model.call_count,3)
+        self.assertFalse(self.sent)
+
     def test_quiet_and_ambient(self):
         self.msg('安静一会');self.msg('小龙娘，发语音');self.assertFalse(self.sent)
         self.msg('发语音',at=self.bot);self.check_record()

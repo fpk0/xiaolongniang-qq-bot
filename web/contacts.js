@@ -30,7 +30,9 @@ function contactInfo(key){
  if(notes.length)summary=notes.at(-1);
  else if(group && topics.length)summary="常聊"+topics.slice(0,3).map(t=>t[0]).join("、");
  else if(!group && likes.length)summary="提过喜欢"+likes.join("、");
- else if(history.length || obs.count || (group && Object.hasOwn(state.groups,key)))summary=group?"已观察到发言，尚未识别出常聊话题":"已记录互动，尚未形成长期印象";
+ else if(group && stats.total)summary="已归类 "+format(stats.total)+" 条发言，等待更多重复话题";
+ else if(obs.count)summary=group?"已观察 "+format(obs.count)+" 条发言，暂无通过校验的话题":"已记录互动，尚未形成长期印象";
+ else if(history.length)summary="有旧版关键词记录，等待新版观察";
  else if(!p.memory)summary="记忆已关闭，暂无观察记录";
  else if(group && !p.enabled)summary="群会话已关闭，暂无观察记录";
  else if(group && state.config.delivery!=="live")summary="当前发送范围未开放群聊";
@@ -66,7 +68,7 @@ function memoryEvidence(i){
  const memories=older.length?'<details open><summary>更多记忆 · '+older.length+'</summary><ul>'+older.map(note=>'<li>'+escape(note)+'</li>').join("")+'</ul></details>':"";
  const tags=i.likes.map(v=>'<span class="tag">'+escape(v)+'</span>').join("");
  const condition=!i.p.memory?"记忆已关闭，已有印象保留。":i.group&&!i.p.enabled?"群会话已关闭，暂停观察。":i.group&&state.config.delivery!=="live"?"全局发送范围未开放群聊，暂停观察。":
- i.group?"仅根据这个群实际收到的普通发言累计。":"同一个 QQ 在已启用群聊中的公开表达、适合记住的内容共用这份档案。";
+ i.group?"观察数是到达记忆环节的发言数。只有现有模型请求返回并通过隐私和原文证据校验的话题才计入占比。常聊话题需不同成员提到，或同一成员相隔至少一天再次提到。":"同一个 QQ 在已启用群聊中的公开表达、适合记住的内容共用这份档案。";
  return '<p class="muted">'+condition+'</p>'+memories+(i.group?chart:tags)+
  '<dl class="memoryFacts"><div><dt>新版观察发言</dt><dd>'+format(obs.count)+' 条</dd></div><div><dt>含表情的发言</dt><dd>'+format(obs.stickers)+' 条</dd></div><div><dt>最近观察</dt><dd>'+escape(stamp)+'</dd></div></dl>'+(i.history.length?'<details><summary>旧版关键词命中记录</summary><p class="muted">仅供回看，未用于当前印象。</p>'+i.history.map(t=>'<span class="tag">'+escape(t)+'</span>').join("")+'</details>':"");
 }

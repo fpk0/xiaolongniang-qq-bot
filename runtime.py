@@ -811,6 +811,8 @@ class Runtime:
             system=system_prompt(mode,s['cards'][p['card']]['prompt'])+'\n'+MATH_PROMPT+' 若公式使用少见记号，同时给出 plain_reply，以人能直接阅读的中文和数学符号描述相同的解题内容。'
             if group and scope_memory and usable_memory_source(text):
                 system+=MEMORY_PROMPT
+                known_topics=st.get('topic_counts',{}).get(key,{}).get('topics',{})
+                payload['已归类的话题名称']=sorted(known_topics,key=known_topics.get,reverse=True)[:12]
                 if not person_memory:system+=' 当前发言仅可用于主要话题统计，勿生成文字记忆。'
             if f['netease'] or f['qqmusic']:
                 system+=' 用户要点歌、发歌或把刚聊的歌曲发成卡片时，输出 music 字段 {"platform":"netease 或 qqmusic","query":"歌手 歌名"}，仅选已启用的平台。没限定歌名可以推荐一首，已经推荐过就沿用原曲。程序会实际发送卡片，此时 reply 留空。'
@@ -850,14 +852,14 @@ class Runtime:
             except (ValueError,TypeError): raise ProviderError("模型回复格式异常，可重试此题") from None
             if not isinstance(a,dict): raise ProviderError('模型返回无效')
             guard_credentials(s,a)
+            if group and scope_memory:
+                self.remember_proposal(e,s,key,person,text,a.get('memory'),person_memory,samples,shown_notes)
             if group and mode!='study' and audience!='bot':
                 if a.get('addressed_to')=='other' or (consider_recipient or sample) and a.get('addressed_to')!='bot':
                     return
             if sample and a.get('addressed_to')=='bot':
                 self.play_sample(e,s,key,p)
                 return
-            if group and scope_memory:
-                self.remember_proposal(e,s,key,person,text,a.get('memory'),person_memory,samples,shown_notes)
             music=a.get('music')
             if directed and isinstance(music,dict) and music.get('platform') in ('netease','qqmusic') and f[music['platform']] and isinstance(music.get('query'),str):
                 self.send(s,e,'send_song',music['platform'],music['query'])
