@@ -3,6 +3,7 @@ import base64
 import hashlib
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 from codex_relay import secure_path
@@ -15,7 +16,14 @@ def folder(store,card):
     if not isinstance(card,str) or not re.fullmatch('[a-z0-9_-]{1,64}',card) or card not in store.read()['cards']:raise ValueError('人物卡不存在')
     path=secure_path(store.root/'voices'/card,store.root)
     if not path.exists():
-        path.mkdir(parents=True,exist_ok=True)
+        path.parent.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=path.parent) as root:
+            staged=Path(root)/card
+            staged.mkdir()
+            if card in ('dayu','longniang'):
+                for clip in (APP/'voice_defaults'/card).glob('*.wav'):
+                    shutil.copyfile(clip,staged/clip.name)
+            staged.rename(path)
     return path
 
 def library(store,card):

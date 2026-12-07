@@ -18,7 +18,7 @@ from engine_providers import endpoint
 APP = Path(__file__).resolve().parent
 FEATURES = dict(voice=False, image_read=True, image_send=True, sticker_read=True, sticker_send=False,
                 reaction=False, poke=False, netease=False, qqmusic=False, bili=False, checkin=False)
-PROFILE = dict(mode="quiet", provider="membership", model="", effort="default", card="default",
+PROFILE = dict(mode="quiet", provider="membership", model="", effort="default", card="longniang",
                activity=100, daily=100, enabled=False, memory=True, notes="", instructions="", name="", features=FEATURES)
 CONFIG = dict(admin="", bot="", http="http://127.0.0.1:3000", ws="ws://127.0.0.1:3001",
               api_base="https://api.openai.com/v1", api_protocol="auto", local_base="", local_protocol="auto",
@@ -49,15 +49,21 @@ class Store:
         self.db.execute('CREATE TABLE IF NOT EXISTS app (id INTEGER PRIMARY KEY, data TEXT NOT NULL)')
         self.db.execute('CREATE TABLE IF NOT EXISTS seen (k TEXT PRIMARY KEY, ts INTEGER)')
         self.db.commit()
+        presets = json.loads((APP/'characters.json').read_text(encoding='utf-8'))
         if not self.db.execute('SELECT 1 FROM app').fetchone():
             config = CONFIG.copy()
             self.save(dict(config=config,secrets={},scopes={},people={},groups={},usage={},
-                           cards={k:dict(name=n,summary=s,prompt=p) for k,n,s,p in CARDS},
+                           cards={**{k:dict(name=n,summary=s,prompt=p) for k,n,s,p in CARDS}, **presets},
                            epoch=0,relay_thread="",marks={},stickers={},memory_schema=2))
-        elif self.read().get('memory_schema',1)<2:
-            with self.edit() as s:
-                s['keyword_history']={'groups':s['groups'],'people':s['people']}
-                s.update(groups={},people={},memory_schema=2)
+        else:
+            previous = self.read()
+            if previous.get('memory_schema',1)<2 or presets.keys()-previous['cards'].keys():
+                with self.edit() as s:
+                    if s.get('memory_schema',1)<2:
+                        s['keyword_history']={'groups':s['groups'],'people':s['people']}
+                        s.update(groups={},people={},memory_schema=2)
+                    for card, preset in presets.items():
+                        s['cards'].setdefault(card,preset)
 
     def read(self):
         with LOCK:

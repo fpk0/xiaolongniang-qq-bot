@@ -6,6 +6,12 @@
 !/LICENSE
 !/LICENSE-latex2mathml.txt
 !/README.md
+!/characters.json
+!/voice_defaults/
+!/voice_defaults/longniang/
+!/voice_defaults/dayu/
+!/voice_defaults/longniang/*.wav
+!/voice_defaults/dayu/*.wav
 !/bridge.py
 !/codex_relay.py
 !/codex_session.py

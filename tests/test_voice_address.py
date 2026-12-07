@@ -15,7 +15,7 @@ class Routing(unittest.TestCase):
         state.configure(self.store,dict(admin=self.a,bot=self.bot,delivery='live',confirm='开启已选会话'))
         self.group='group:'+self.g
         for k in (self.group,'group:'+self.g2):
-            state.set_scope(self.store,k,{'enabled':True,'mode':'active','features':{'voice':True}})
+            state.set_scope(self.store,k,{'enabled':True,'mode':'active','card':'default','features':{'voice':True}})
         stack.enter_context(patch.object(rt,'get_catalog',return_value={}))
         self.runbot=rt.Runtime(self.store)
         adapter=bridge.OneBot('http://127.0.0.1:3000',secrets.token_urlsafe(),self.bot,self.a,'live')
@@ -59,6 +59,19 @@ class Routing(unittest.TestCase):
         for txt,at in [('小龙娘，发条语音听听',None),('你能不能给我发一条语音吗',self.bot)]:
             self.msg(txt,at=at);self.check_record()
         self.model.assert_not_called();self.assertFalse(self.store.read()['usage'])
+    def test_bundled_roles_and_voice_samples(self):
+        self.assertEqual(state.profile(self.store.read(),'group:99999')['card'],'longniang')
+        for card,name,count in (('longniang','小龙娘',12),('dayu','大肥鱼',66)):
+            self.assertEqual(self.store.read()['cards'][card]['name'],name)
+            clips=voices.library(self.store,card)
+            self.assertEqual(len(clips),count)
+            state.set_scope(self.store,self.group,{'card':card})
+            self.msg('发条语音',at=self.bot)
+            voice=self.sent[-1][0]
+            self.assertEqual(voice['type'],'record')
+            self.assertIn(base64.b64decode(voice['data']['file'].removeprefix('base64://')),
+                          [clip.read_bytes() for clip in clips.values()])
+        self.model.assert_not_called()
     def test_feature_and_empty(self):
         state.set_scope(self.store,self.group,{'features':{'voice':False}})
         self.msg('发条语音',at=self.bot);self.assertIn('没开启',self.sent[-1][0]['data']['text'])
